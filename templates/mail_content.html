@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% load static %}
+{% block content %}
+
+<div class="row justify-content-center">
+  <div class="col-lg-10">
+    <div class="custom-card mb-4">
+      <div class="custom-card-header">
+        <h4 class="custom-card-title">
+          <i class="ti-pencil-alt text-primary"></i>
+          <span>Configure Mail Content</span>
+        </h4>
+      </div>
+
+      <div class="custom-card-body">
+        <p class="custom-card-subtitle mb-4">
+          Set up the default email subject and message body for outgoing PDF emails.
+        </p>
+
+        <form method="POST">
+          {% csrf_token %}
+          
+          <div class="form-group-custom">
+            <label class="form-label-custom" for="subjectInput">
+              <i class="ti-bookmark text-primary"></i>
+              <span>Email Subject</span>
+            </label>
+            <input type="text" name="subject" id="subjectInput" class="form-control-custom" placeholder="Enter subject line (e.g., Monthly Expense Summary)" value="{{ mail.subject|default:'' }}" required>
+          </div>
+
+          <div class="form-group-custom">
+            <label class="form-label-custom" for="bodyInput">
+              <i class="ti-align-left text-primary"></i>
+              <span>Email Body Content</span>
+            </label>
+            <textarea name="body" id="bodyInput" class="form-control-custom" rows="6" placeholder="Write your email body text here..." required>{{ mail.body|default:'' }}</textarea>
+          </div>
+
+          <div class="d-flex justify-content-end">
+            <button type="submit" class="btn btn-custom btn-custom-success" style="max-width: 240px;">
+              <i class="ti-save"></i>
+              <span>Save Mail Content</span>
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Template Live Preview Card -->
+    {% if mail %}
+      <div class="custom-card bg-light">
+        <div class="custom-card-header bg-white">
+          <h5 class="custom-card-title">
+            <i class="ti-eye text-info"></i>
+            <span>Current Saved Template Preview</span>
+          </h5>
+          <span class="badge status-badge status-badge-success">Active Template</span>
+        </div>
+        <div class="custom-card-body">
+          <div class="mb-3">
+            <span class="text-muted small d-block font-weight-bold">SUBJECT:</span>
+            <div class="p-2 bg-white rounded border text-dark font-weight-medium">
+              {{ mail.subject }}
+            </div>
+          </div>
+          <div>
+            <span class="text-muted small d-block font-weight-bold">BODY:</span>
+            <div class="p-3 bg-white rounded border text-dark style-body-text" style="white-space: pre-wrap; min-height: 80px;">{{ mail.body }}</div>
+          </div>
+        </div>
+      </div>
+    {% endif %}
+  </div>
+</div>
+
+{% endblock %}
+

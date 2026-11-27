@@ -1,0 +1,285 @@
+{% extends "base.html" %}
+{% load static %}
+{% block content %}
+
+<!-- Page Title & Greeting -->
+<div class="row mb-4">
+  <div class="col-12">
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2">
+      <div>
+        <h3 class="font-weight-bold text-dark mb-1">Dashboard & Analytics</h3>
+        <p class="text-muted mb-0">Overview of active PDF document, email dispatch statistics, and live activity metrics.</p>
+      </div>
+      <div class="mt-2 mt-md-0">
+        <a href="{% url 'send_email' %}" class="btn btn-custom btn-custom-primary shadow-sm">
+          <i class="ti-location-arrow"></i>
+          <span>Send Mail Now</span>
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ PDF Upload & Stat Cards Row ============ -->
+<div class="row align-items-stretch">
+  <!-- PDF Upload Card -->
+  <div class="col-lg-5 mb-4 d-flex align-items-stretch">
+    <div class="custom-card w-100 d-flex flex-column justify-content-between">
+      <div>
+        <div class="custom-card-header">
+          <h4 class="custom-card-title">
+            <i class="ti-cloud-up text-primary"></i>
+            <span>Upload Document</span>
+          </h4>
+        </div>
+        
+        <div class="custom-card-body">
+          <p class="custom-card-subtitle mb-3">Select or drag a PDF file to attach to outgoing emails.</p>
+
+          <form method="POST" enctype="multipart/form-data">
+            {% csrf_token %}
+            <div class="upload-dropzone mb-3" id="dropzone">
+              <i class="ti-file dropzone-icon"></i>
+              <h6 class="font-weight-bold mb-1 text-dark">Click to browse or drag PDF</h6>
+              <p class="text-muted small mb-0">Supports .pdf documents</p>
+              <input type="file" name="file" accept="application/pdf" id="pdfFileInput" required onchange="updateFileName(this)">
+            </div>
+            
+            <div id="selectedFileName" class="text-center font-weight-medium text-primary mb-3 small" style="display: none;"></div>
+
+            <button type="submit" class="btn btn-custom btn-custom-primary">
+              <i class="ti-upload"></i>
+              <span>Upload PDF</span>
+            </button>
+          </form>
+        </div>
+      </div>
+
+      <div class="px-4 py-3 bg-light border-top">
+        {% if pdf %}
+          <div class="d-flex align-items-center justify-content-between">
+            <span class="text-muted small">Active File:</span>
+            <span class="badge status-badge status-badge-success text-truncate" style="max-width: 200px;" title="{{ pdf.file.name }}">
+              📄 {{ pdf.file.name }}
+            </span>
+          </div>
+        {% else %}
+          <div class="text-muted small text-center">
+            ⚠️ No PDF uploaded yet.
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Mail Statistics Cards -->
+  <div class="col-lg-7 mb-4">
+    <div class="row">
+      <!-- Today's Sent -->
+      <div class="col-6 col-md-6 mb-4">
+        <div class="stat-widget-card bg-grad-primary">
+          <div class="stat-icon">
+            <i class="ti-stats-up"></i>
+          </div>
+          <div class="stat-number">{{ today_sent|default:"0" }}</div>
+          <div class="stat-label">Sent Today</div>
+          <div class="stat-meta">
+            <span>📅 Today's summary</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Total Sent -->
+      <div class="col-6 col-md-6 mb-4">
+        <div class="stat-widget-card bg-grad-success">
+          <div class="stat-icon">
+            <i class="ti-check-box"></i>
+          </div>
+          <div class="stat-number">{{ total_sent|default:"0" }}</div>
+          <div class="stat-label">Total Sent</div>
+          <div class="stat-meta">
+            <span>✅ Successfully delivered</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Yesterday's Sent -->
+      <div class="col-6 col-md-6 mb-4 mb-lg-0">
+        <div class="stat-widget-card bg-grad-info">
+          <div class="stat-icon">
+            <i class="ti-calendar"></i>
+          </div>
+          <div class="stat-number">{{ yesterday_sent|default:"0" }}</div>
+          <div class="stat-label">Sent Yesterday</div>
+          <div class="stat-meta">
+            <span>📆 Yesterday's summary</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Failed Mails -->
+      <div class="col-6 col-md-6 mb-lg-0">
+        <div class="stat-widget-card bg-grad-danger">
+          <div class="stat-icon">
+            <i class="ti-alert"></i>
+          </div>
+          <div class="stat-number">{{ failed_sent|default:"0" }}</div>
+          <div class="stat-label">Failed Deliveries</div>
+          <div class="stat-meta">
+            <span>⚠️ Dispatch issues</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ APEXCHARTS VISUALIZATION SECTION ============ -->
+<div class="row mb-4">
+  <!-- ApexChart 1: 7-Day Activity Trend -->
+  <div class="col-lg-7 mb-4 mb-lg-0">
+    <div class="custom-card h-100">
+      <div class="custom-card-header">
+        <h4 class="custom-card-title">
+          <i class="ti-pulse text-primary"></i>
+          <span>7-Day Dispatch Activity Trend</span>
+        </h4>
+        <span class="badge status-badge status-badge-today">ApexCharts Live</span>
+      </div>
+      <div class="custom-card-body">
+        <div id="dashboardTrendApexChart" style="min-height: 280px;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ApexChart 2: Top 5 Frequently Sent Emails -->
+  <div class="col-lg-5">
+    <div class="custom-card h-100">
+      <div class="custom-card-header">
+        <h4 class="custom-card-title">
+          <i class="ti-star text-warning"></i>
+          <span>Top 5 Sent Emails</span>
+        </h4>
+        <span class="badge status-badge status-badge-purple">Frequency</span>
+      </div>
+      <div class="custom-card-body">
+        <div id="top5ApexChart" style="min-height: 280px;"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  function updateFileName(input) {
+    const fileNameDiv = document.getElementById('selectedFileName');
+    if (input.files && input.files[0]) {
+      fileNameDiv.innerText = "Selected: " + input.files[0].name;
+      fileNameDiv.style.display = 'block';
+    } else {
+      fileNameDiv.style.display = 'none';
+    }
+  }
+
+  document.addEventListener("DOMContentLoaded", function() {
+    const dayLabels = {{ day_labels_json|safe }};
+    const successData = {{ daily_success_json|safe }};
+    const failedData = {{ daily_failed_json|safe }};
+    const top5Labels = {{ top_5_labels_json|safe }};
+    const top5Data = {{ top_5_data_json|safe }};
+
+    // 1. ApexChart: Activity Trend Spline Area Chart
+    const trendOptions = {
+      series: [
+        { name: 'Successful Dispatches', data: successData },
+        { name: 'Failed Dispatches', data: failedData }
+      ],
+      chart: {
+        type: 'area',
+        height: 280,
+        fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
+        toolbar: { show: false },
+        animations: { enabled: true, easing: 'easeinout', speed: 800 }
+      },
+      colors: ['#10B981', '#EF4444'],
+      stroke: { curve: 'smooth', width: 3 },
+      fill: {
+        type: 'gradient',
+        gradient: {
+          shadeIntensity: 1,
+          opacityFrom: 0.45,
+          opacityTo: 0.05,
+          stops: [0, 90, 100]
+        }
+      },
+      dataLabels: { enabled: false },
+      xaxis: {
+        categories: dayLabels,
+        labels: { style: { colors: '#64748B', fontSize: '12px' } }
+      },
+      yaxis: {
+        min: 0,
+        forceNiceScale: true,
+        labels: { style: { colors: '#64748B', fontSize: '12px' } }
+      },
+      grid: { borderColor: '#F1F5F9', strokeDashArray: 4 },
+      tooltip: {
+        theme: 'dark',
+        x: { format: 'dd MMM' }
+      },
+      legend: { position: 'top', horizontalAlign: 'right', fontSize: '13px' }
+    };
+
+    const trendChart = new ApexCharts(document.querySelector("#dashboardTrendApexChart"), trendOptions);
+    trendChart.render();
+
+    // 2. ApexChart: Top 5 Frequently Sent Emails Bar Chart
+    const top5Options = {
+      series: [{
+        name: 'Sent Count',
+        data: top5Data.length ? top5Data : [0]
+      }],
+      chart: {
+        type: 'bar',
+        height: 280,
+        fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
+        toolbar: { show: false }
+      },
+      plotOptions: {
+        bar: {
+          borderRadius: 8,
+          horizontal: true,
+          barHeight: '50%',
+          distributed: true
+        }
+      },
+      colors: ['#4F46E5', '#0EA5E9', '#10B981', '#F59E0B', '#8B5CF6'],
+      dataLabels: {
+        enabled: true,
+        textAnchor: 'start',
+        style: { colors: ['#fff'], fontSize: '12px', fontWeight: 'bold' },
+        formatter: function (val) { return val + " sent"; },
+        offsetX: 0
+      },
+      xaxis: {
+        categories: top5Labels.length ? top5Labels : ['No Emails Yet'],
+        labels: { style: { colors: '#64748B' } }
+      },
+      yaxis: {
+        labels: {
+          style: { colors: '#334155', fontSize: '12px', fontWeight: 500 },
+          formatter: function(val) {
+            return val.length > 18 ? val.substring(0, 18) + '...' : val;
+          }
+        }
+      },
+      grid: { borderColor: '#F1F5F9' },
+      legend: { show: false },
+      tooltip: { theme: 'dark' }
+    };
+
+    const top5Chart = new ApexCharts(document.querySelector("#top5ApexChart"), top5Options);
+    top5Chart.render();
+  });
+</script>
+
+{% endblock %}

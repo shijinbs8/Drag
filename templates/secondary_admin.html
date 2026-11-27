@@ -1,0 +1,156 @@
+{% extends "base.html" %}
+{% load static %}
+{% block content %}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+  <div>
+    <h3 class="font-weight-bold text-dark mb-1">
+      <i class="ti-shield text-primary mr-1"></i> Secondary Admin Panel
+    </h3>
+    <p class="text-muted small mb-0">
+      Configure the secondary PDF and mail content sent automatically from the secondary email whenever main mail is dispatched.
+    </p>
+  </div>
+  <a href="{% url 'secondary_admin_logout' %}" class="btn btn-custom btn-outline-danger btn-sm">
+    <i class="ti-lock mr-1"></i> Lock Admin
+  </a>
+</div>
+
+<!-- Secondary Sender Status Banner -->
+<div class="alert-custom {% if secondary_email_user %}alert-custom-success{% else %}alert-custom-warning{% endif %} mb-4">
+  <div class="d-flex align-items-center gap-2">
+    <span style="font-size: 1.25rem;">{% if secondary_email_user %}📧{% else %}⚠️{% endif %}</span>
+    <div>
+      <strong class="d-block text-dark">Secondary Sender Email (from settings.py):</strong>
+      {% if secondary_email_user %}
+        <span class="text-success font-weight-semibold">{{ secondary_email_user }}</span>
+      {% else %}
+        <span class="text-warning">Not configured yet. Set <code>SECONDARY_EMAIL_HOST_USER</code> and <code>SECONDARY_EMAIL_HOST_PASSWORD</code> in <code>ManjuMathew/settings.py</code>.</span>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<!-- Send Secondary Email Directly Card -->
+<div class="custom-card mb-4">
+  <div class="custom-card-header">
+    <h4 class="custom-card-title">
+      <i class="ti-email text-success"></i>
+      <span>Send Email from Secondary Account</span>
+    </h4>
+    <span class="badge status-badge status-badge-info">Logged to Sent Mails ({{ total_sent|default:"0" }} sent)</span>
+  </div>
+  <div class="custom-card-body">
+    <form method="POST" class="send-mail-form">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="send_secondary_email">
+      <div class="form-group-custom">
+        <div class="d-flex justify-content-between align-items-center mb-1">
+          <label for="secondary_recipient_email" class="form-label-custom mb-0">
+            <i class="ti-user text-primary"></i>
+            <span>Recipient Email Address(es)</span>
+          </label>
+          <span class="badge status-badge status-badge-info">Multi-Send Supported</span>
+        </div>
+        <textarea name="email" id="secondary_recipient_email" class="form-control-custom" rows="3" placeholder="Enter one email (e.g. name@example.com) or multiple emails separated by commas or newlines..." required></textarea>
+      </div>
+      <div class="d-flex flex-wrap align-items-center gap-2">
+        <button type="submit" class="btn btn-custom btn-custom-success">
+          <i class="ti-location-arrow"></i>
+          <span>Send Secondary Email(s)</span>
+        </button>
+        <a href="{% url 'sent_mails' %}" class="btn btn-custom btn-outline-primary">
+          <i class="ti-bar-chart-alt"></i>
+          <span>View Sent Mails Log</span>
+        </a>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="row">
+  <!-- Secondary PDF Upload Card -->
+  <div class="col-lg-5 mb-4">
+    <div class="custom-card h-100">
+      <div class="custom-card-header">
+        <h4 class="custom-card-title">
+          <i class="ti-upload text-primary"></i>
+          <span>Secondary PDF Attachment</span>
+        </h4>
+      </div>
+      <div class="custom-card-body">
+        <div class="alert-custom alert-custom-info mb-4">
+          <div class="d-flex align-items-center gap-2 text-truncate">
+            <span style="font-size: 1.25rem;">📄</span>
+            <div class="text-truncate">
+              <strong class="d-block text-dark">Active Secondary PDF:</strong>
+              {% if secondary_pdf %}
+                <span class="text-primary font-weight-semibold text-truncate d-block">{{ secondary_pdf.file.name }}</span>
+              {% else %}
+                <span class="text-muted small">No secondary PDF uploaded yet.</span>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+
+        <form method="POST" enctype="multipart/form-data">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="upload_pdf">
+          <div class="form-group-custom">
+            <label for="secondary_file" class="form-label-custom">
+              <i class="ti-file text-primary"></i>
+              <span>Select Secondary PDF</span>
+            </label>
+            <input type="file" name="file" id="secondary_file" accept="application/pdf" class="form-control-custom" required>
+          </div>
+
+          <button type="submit" class="btn btn-custom btn-custom-primary">
+            <i class="ti-cloud-up"></i>
+            <span>Upload Secondary PDF</span>
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Secondary Mail Content Card -->
+  <div class="col-lg-7 mb-4">
+    <div class="custom-card h-100">
+      <div class="custom-card-header">
+        <h4 class="custom-card-title">
+          <i class="ti-pencil-alt text-primary"></i>
+          <span>Secondary Mail Content</span>
+        </h4>
+      </div>
+      <div class="custom-card-body">
+        <form method="POST">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="save_content">
+          <div class="form-group-custom">
+            <label for="secondary_subject" class="form-label-custom">
+              <i class="ti-tag text-primary"></i>
+              <span>Secondary Email Subject</span>
+            </label>
+            <input type="text" name="subject" id="secondary_subject" class="form-control-custom" value="{{ secondary_mail.subject|default:'' }}" placeholder="Enter secondary email subject..." required>
+          </div>
+
+          <div class="form-group-custom">
+            <label for="secondary_body" class="form-label-custom">
+              <i class="ti-align-left text-primary"></i>
+              <span>Secondary Email Body</span>
+            </label>
+            <textarea name="body" id="secondary_body" class="form-control-custom" rows="6" placeholder="Write secondary email body..." required>{{ secondary_mail.body|default:'' }}</textarea>
+          </div>
+
+          <button type="submit" class="btn btn-custom btn-custom-success">
+            <i class="ti-save"></i>
+            <span>Save Secondary Content</span>
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+

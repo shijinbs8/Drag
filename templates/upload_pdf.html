@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% load static %}
+{% block content %}
+
+<div class="row justify-content-center">
+  <div class="col-lg-8 col-md-10">
+    <div class="custom-card">
+      <div class="custom-card-header">
+        <h4 class="custom-card-title">
+          <i class="ti-upload text-primary"></i>
+          <span>Upload PDF Document</span>
+        </h4>
+        <span class="badge status-badge status-badge-success">
+          Total Sent: {{ total_sent|default:"0" }}
+        </span>
+      </div>
+
+      <div class="custom-card-body">
+        <p class="custom-card-subtitle mb-4">
+          Upload a PDF attachment that will be attached to outgoing emails.
+        </p>
+
+        <form method="POST" enctype="multipart/form-data">
+          {% csrf_token %}
+          
+          <div class="upload-dropzone mb-4">
+            <i class="ti-cloud-up dropzone-icon"></i>
+            <h5 class="font-weight-bold text-dark mb-1">Choose PDF File</h5>
+            <p class="text-muted small mb-0">Tap or drag PDF document here</p>
+            <input type="file" name="file" accept="application/pdf" required onchange="displaySelectedPdf(this)">
+          </div>
+
+          <div id="pdfNameContainer" class="alert-custom alert-custom-info mb-4" style="display: none;">
+            <span id="pdfNameText"></span>
+          </div>
+
+          <div class="d-grid gap-2">
+            <button type="submit" class="btn btn-custom btn-custom-primary">
+              <i class="ti-check"></i>
+              <span>Upload Document</span>
+            </button>
+          </div>
+        </form>
+
+        {% if pdf %}
+          <div class="mt-4 pt-3 border-top d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-3">
+            <div>
+              <span class="text-muted small d-block">Current Uploaded PDF:</span>
+              <strong class="text-dark">📄 {{ pdf.file.name }}</strong>
+            </div>
+            <a href="{% url 'send_email' %}" class="btn btn-custom btn-custom-success text-decoration-none" style="min-width: 140px;">
+              <span>Send Email</span>
+              <i class="ti-arrow-right"></i>
+            </a>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  function displaySelectedPdf(input) {
+    const container = document.getElementById('pdfNameContainer');
+    const text = document.getElementById('pdfNameText');
+    if (input.files && input.files[0]) {
+      text.innerText = "📄 Selected File: " + input.files[0].name;
+      container.style.display = 'flex';
+    }
+  }
+</script>
+
+{% endblock %}
+

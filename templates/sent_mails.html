@@ -1,0 +1,283 @@
+{% extends "base.html" %}
+{% load static %}
+{% block content %}
+
+<!-- Page Header -->
+<div class="row mb-4">
+  <div class="col-12">
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2">
+      <div>
+        <h3 class="font-weight-bold text-dark mb-1">Sent Emails Log & Apex Analytics</h3>
+        <p class="text-muted mb-0">Track delivery logs, duplicate dispatches, sent-today status, and interactive charts.</p>
+      </div>
+      <div class="mt-2 mt-md-0">
+        <a href="{% url 'send_email' %}" class="btn btn-custom btn-custom-primary shadow-sm">
+          <i class="ti-location-arrow"></i>
+          <span>Send Email</span>
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ APEXCHARTS ANALYTICS SECTION ============ -->
+<div class="row mb-4">
+  <!-- ApexChart 1: Top 5 Frequently Sent Emails -->
+  <div class="col-lg-6 mb-4 mb-lg-0">
+    <div class="custom-card h-100">
+      <div class="custom-card-header">
+        <h5 class="custom-card-title">
+          <i class="ti-star text-warning"></i>
+          <span>Top 5 Frequently Sent Emails</span>
+        </h5>
+        <span class="badge status-badge status-badge-info">ApexCharts Bar</span>
+      </div>
+      <div class="custom-card-body">
+        <div id="sentTop5ApexChart" style="min-height: 260px;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ApexChart 2: Activity Dispatch Trend -->
+  <div class="col-lg-6">
+    <div class="custom-card h-100">
+      <div class="custom-card-header">
+        <h5 class="custom-card-title">
+          <i class="ti-stats-up text-primary"></i>
+          <span>Dispatch Activity Trend (Last 7 Days)</span>
+        </h5>
+        <span class="badge status-badge status-badge-today">ApexCharts Area</span>
+      </div>
+      <div class="custom-card-body">
+        <div id="sentTrendApexChart" style="min-height: 260px;"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ LOGS TABLE ============ -->
+<div class="row">
+  <div class="col-12">
+    <div class="custom-card">
+      <div class="custom-card-header">
+        <h4 class="custom-card-title">
+          <i class="ti-bar-chart-alt text-primary"></i>
+          <span>Detailed Email Logs</span>
+        </h4>
+        {% if mails %}
+          <span class="badge status-badge status-badge-success">
+            {{ mails|length }} Record{% if mails|length > 1 %}s{% endif %}
+          </span>
+        {% endif %}
+      </div>
+
+      <div class="custom-card-body">
+        <p class="custom-card-subtitle mb-4">
+          Complete log of all email dispatches, including duplicate send tracking, today's status badges, and quick resend actions.
+        </p>
+
+        {% if mails %}
+          <!-- Desktop / Tablet Table View (Visible on >= 576px) -->
+          <div class="table-container d-none d-sm-block">
+            <table class="custom-table">
+              <thead>
+                <tr>
+                  <th scope="col" style="width: 50px;">#</th>
+                  <th scope="col">Recipient Email</th>
+                  <th scope="col" style="width: 120px;">Status</th>
+                  <th scope="col" style="width: 140px;">Send Count</th>
+                  <th scope="col" style="width: 140px;">Today Status</th>
+                  <th scope="col" style="width: 190px;">Sent Timestamp</th>
+                  <th scope="col" style="width: 110px;">Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for mail in mails %}
+                <tr>
+                  <td class="font-weight-semibold text-muted">{{ forloop.counter }}</td>
+                  <td class="font-weight-medium text-dark">
+                    <i class="ti-email text-primary mr-2"></i>
+                    <span>{{ mail.recipient }}</span>
+                  </td>
+                  <td>
+                    {% if mail.status == "Success" %}
+                      <span class="status-badge status-badge-success">
+                        <i class="ti-check"></i> Sent
+                      </span>
+                    {% else %}
+                      <span class="status-badge status-badge-danger">
+                        <i class="ti-close"></i> Failed
+                      </span>
+                    {% endif %}
+                  </td>
+                  <td>
+                    <span class="status-badge status-badge-purple" title="Total emails sent to {{ mail.recipient }}">
+                      🔄 Sent {{ mail.count }}x
+                    </span>
+                  </td>
+                  <td>
+                    {% if mail.is_sent_today %}
+                      <span class="status-badge status-badge-today">
+                        ✨ Sent Today
+                      </span>
+                    {% else %}
+                      <span class="text-muted small">
+                        📅 {{ mail.sent_at|date:"M d" }}
+                      </span>
+                    {% endif %}
+                  </td>
+                  <td class="text-muted small">
+                    <i class="ti-time mr-1"></i>
+                    <span>{{ mail.sent_at|date:"M d, Y - h:i A" }}</span>
+                  </td>
+                  <td>
+                    <a href="{% url 'resend_email' mail.id %}" class="btn-action-resend" title="Resend email to {{ mail.recipient }}">
+                      <i class="ti-reload"></i>
+                      <span>Resend</span>
+                    </a>
+                  </td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Mobile Card List View (Visible on < 576px) -->
+          <div class="mobile-card-list d-sm-none">
+            {% for mail in mails %}
+              <div class="p-3 bg-white border rounded-lg shadow-sm mb-3">
+                <div class="d-flex align-items-center justify-content-between mb-2">
+                  <span class="badge badge-light text-muted font-weight-bold">#{{ forloop.counter }}</span>
+                  <div>
+                    {% if mail.is_sent_today %}
+                      <span class="status-badge status-badge-today mr-1">
+                        ✨ Today
+                      </span>
+                    {% endif %}
+                    {% if mail.status == "Success" %}
+                      <span class="status-badge status-badge-success">
+                        <i class="ti-check"></i> Sent
+                      </span>
+                    {% else %}
+                      <span class="status-badge status-badge-danger">
+                        <i class="ti-close"></i> Failed
+                      </span>
+                    {% endif %}
+                  </div>
+                </div>
+                <div class="font-weight-bold text-dark text-break mb-2" style="font-size: 0.95rem;">
+                  <i class="ti-email text-primary mr-1"></i> {{ mail.recipient }}
+                </div>
+                <div class="d-flex align-items-center justify-content-between pt-2 border-top">
+                  <span class="status-badge status-badge-purple">
+                    🔄 Sent {{ mail.count }}x
+                  </span>
+                  <a href="{% url 'resend_email' mail.id %}" class="btn-action-resend">
+                    <i class="ti-reload"></i> Resend
+                  </a>
+                </div>
+                <div class="text-muted small mt-2">
+                  <i class="ti-time mr-1"></i> {{ mail.sent_at|date:"M d, Y - h:i A" }}
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <!-- Empty State -->
+          <div class="empty-state">
+            <div class="empty-state-icon">📭</div>
+            <h5 class="empty-state-title">No Email Logs Found</h5>
+            <p class="empty-state-desc">You haven't sent any emails yet. Dispatched emails will appear here.</p>
+            <div class="mt-4">
+              <a href="{% url 'send_email' %}" class="btn btn-custom btn-custom-primary" style="max-width: 220px;">
+                <i class="ti-location-arrow"></i>
+                <span>Send First Email</span>
+              </a>
+            </div>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ APEXCHARTS SCRIPT ============ -->
+<script>
+  document.addEventListener("DOMContentLoaded", function() {
+    const dayLabels = {{ day_labels_json|safe }};
+    const successData = {{ daily_success_json|safe }};
+    const failedData = {{ daily_failed_json|safe }};
+    const top5Labels = {{ top_5_labels_json|safe }};
+    const top5Data = {{ top_5_data_json|safe }};
+
+    // 1. ApexChart: Top 5 Sent Emails
+    const top5Options = {
+      series: [{
+        name: 'Sent Count',
+        data: top5Data.length ? top5Data : [0]
+      }],
+      chart: {
+        type: 'bar',
+        height: 260,
+        fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
+        toolbar: { show: false }
+      },
+      plotOptions: {
+        bar: {
+          borderRadius: 6,
+          columnWidth: '45%',
+          distributed: true
+        }
+      },
+      colors: ['#4F46E5', '#0EA5E9', '#10B981', '#F59E0B', '#8B5CF6'],
+      dataLabels: { enabled: true, style: { fontSize: '11px', fontWeight: 'bold' } },
+      xaxis: {
+        categories: top5Labels.length ? top5Labels : ['No Data'],
+        labels: {
+          style: { colors: '#64748B', fontSize: '11px' },
+          formatter: function(val) {
+            return val.length > 12 ? val.substring(0, 12) + '...' : val;
+          }
+        }
+      },
+      yaxis: { min: 0, forceNiceScale: true },
+      grid: { borderColor: '#F1F5F9' },
+      legend: { show: false },
+      tooltip: { theme: 'dark' }
+    };
+
+    const top5Chart = new ApexCharts(document.querySelector("#sentTop5ApexChart"), top5Options);
+    top5Chart.render();
+
+    // 2. ApexChart: Dispatch Trend Area Chart
+    const trendOptions = {
+      series: [
+        { name: 'Sent Successfully', data: successData },
+        { name: 'Failed Deliveries', data: failedData }
+      ],
+      chart: {
+        type: 'area',
+        height: 260,
+        fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
+        toolbar: { show: false }
+      },
+      colors: ['#10B981', '#EF4444'],
+      stroke: { curve: 'smooth', width: 3 },
+      fill: {
+        type: 'gradient',
+        gradient: { opacityFrom: 0.45, opacityTo: 0.05 }
+      },
+      dataLabels: { enabled: false },
+      xaxis: { categories: dayLabels },
+      yaxis: { min: 0, forceNiceScale: true },
+      grid: { borderColor: '#F1F5F9' },
+      tooltip: { theme: 'dark' },
+      legend: { position: 'top', horizontalAlign: 'right' }
+    };
+
+    const trendChart = new ApexCharts(document.querySelector("#sentTrendApexChart"), trendOptions);
+    trendChart.render();
+  });
+</script>
+
+{% endblock %}

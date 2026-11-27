@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+{% load static %}
+{% block content %}
+
+<div class="row justify-content-center">
+  <!-- Email Dispatch Card -->
+  <div class="col-lg-7 mb-4">
+    <div class="custom-card">
+      <div class="custom-card-header">
+        <h4 class="custom-card-title">
+          <i class="ti-email text-primary"></i>
+          <span>Send PDF via Email</span>
+        </h4>
+      </div>
+
+      <div class="custom-card-body">
+        <p class="custom-card-subtitle mb-4">
+          Send the current active PDF document to your specified recipient.
+        </p>
+
+        <!-- Current Active Document Banner -->
+        <div class="alert-custom alert-custom-info mb-4">
+          <div class="d-flex align-items-center gap-2 text-truncate">
+            <span style="font-size: 1.25rem;">📄</span>
+            <div class="text-truncate">
+              <strong class="d-block text-dark">Active PDF Attachment:</strong>
+              {% if pdf %}
+                <span class="text-primary font-weight-semibold text-truncate d-block">{{ pdf.file.name }}</span>
+              {% else %}
+                <span class="text-danger small">No PDF uploaded yet! <a href="{% url 'upload_pdf' %}" class="underline">Upload one first</a></span>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+
+        <form method="POST" class="send-mail-form">
+          {% csrf_token %}
+          <div class="form-group-custom">
+            <div class="d-flex justify-content-between align-items-center mb-1">
+              <label for="email" class="form-label-custom mb-0">
+                <i class="ti-user text-primary"></i>
+                <span>Recipient Email Address(es)</span>
+              </label>
+              <span class="badge status-badge status-badge-info">Multi-Send Supported</span>
+            </div>
+            <textarea name="email" id="email" class="form-control-custom" rows="3" placeholder="Enter one email (e.g. name@example.com) or multiple emails separated by commas or newlines..." required></textarea>
+            <p class="text-muted small mt-1 mb-0">
+              💡 <strong>Tip:</strong> Send to multiple recipients at once by separating emails with commas or newlines! Duplicates will also be sent & logged.
+            </p>
+          </div>
+
+          <button type="submit" class="btn btn-custom btn-custom-success">
+            <i class="ti-location-arrow"></i>
+            <span>Send Email(s) Now</span>
+          </button>
+        </form>
+
+
+        <!-- Current Mail Content Details -->
+        {% if mail_content %}
+          <div class="mt-4 p-3 bg-light rounded border">
+            <div class="d-flex align-items-center justify-content-between mb-2">
+              <h6 class="font-weight-bold text-dark mb-0">📬 Active Mail Template</h6>
+              <a href="{% url 'mail_content' %}" class="small text-primary font-weight-medium">Edit Content</a>
+            </div>
+            <p class="mb-1 text-muted small"><strong>Subject:</strong> <span class="text-dark">{{ mail_content.subject }}</span></p>
+            <p class="mb-0 text-muted small text-truncate"><strong>Body:</strong> <span class="text-dark">{{ mail_content.body|truncatechars:100 }}</span></p>
+          </div>
+        {% else %}
+          <div class="mt-4 p-3 bg-light rounded border text-center">
+            <span class="text-warning small">⚠️ No mail content saved. <a href="{% url 'mail_content' %}">Set up content now</a></span>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Dispatch Summary Side Card -->
+  <div class="col-lg-5 mb-4">
+    <div class="custom-card mb-4">
+      <div class="custom-card-header">
+        <h5 class="custom-card-title">
+          <i class="ti-bar-chart text-success"></i>
+          <span>Email Summary</span>
+        </h5>
+      </div>
+      <div class="custom-card-body text-center py-4">
+        <div class="stat-icon mx-auto mb-3 bg-light text-primary rounded-circle d-flex align-items-center justify-content-center" style="width:56px; height:56px; font-size:1.5rem;">
+          <i class="ti-check-box text-success"></i>
+        </div>
+        <h2 class="font-weight-bold text-dark mb-1">{{ total_sent|default:"0" }}</h2>
+        <p class="text-muted small mb-3">Total Delivered Emails</p>
+        
+        {% if last_status %}
+          {% if last_status == "success" %}
+            <div class="status-badge status-badge-success mx-auto">
+              ✅ Last dispatch succeeded!
+            </div>
+          {% else %}
+            <div class="status-badge status-badge-danger mx-auto">
+              ❌ Last dispatch failed.
+            </div>
+          {% endif %}
+        {% endif %}
+
+        <hr class="my-4">
+
+        <a href="{% url 'sent_mails' %}" class="btn btn-custom btn-custom-primary">
+          <i class="ti-list"></i>
+          <span>View All Sent Logs</span>
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+

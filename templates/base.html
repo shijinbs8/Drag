@@ -1,0 +1,277 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <!-- Required meta tags -->
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no, maximum-scale=1.0, user-scalable=no">
+  <title>MS | Email & PDF Management</title>
+  <!-- plugins:css -->
+  <link rel="stylesheet" href="{% static 'vendors/feather/feather.css' %}">
+  <link rel="stylesheet" href="{% static 'vendors/ti-icons/css/themify-icons.css' %}">
+  <link rel="stylesheet" href="{% static 'vendors/css/vendor.bundle.base.css' %}">
+  <!-- Plugin css for this page -->
+  <link rel="stylesheet" href="{% static 'vendors/datatables.net-bs4/dataTables.bootstrap4.css' %}">
+  <!-- inject:css -->
+  <link rel="stylesheet" href="{% static 'css/vertical-layout-light/style.css' %}">
+  <!-- Custom App Styles -->
+  <link rel="stylesheet" href="{% static 'css/custom-app.css' %}">
+  <link rel="shortcut icon" href="{% static 'images/favicon.png' %}" />
+</head>
+<body>
+  <div class="container-scroller">
+    <!-- Navbar -->
+    <nav class="navbar col-lg-12 col-12 p-0 fixed-top d-flex flex-row">
+      <div class="text-center navbar-brand-wrapper d-flex align-items-center justify-content-between">
+        <a class="navbar-brand brand-logo mr-5" href="{% url 'index' %}">
+          <span class="brand-title">⚡ MS Manager</span>
+        </a>
+        <a class="navbar-brand brand-logo-mini" href="{% url 'index' %}">
+          <span class="brand-title">MS</span>
+        </a>
+      </div>
+      <div class="navbar-menu-wrapper d-flex align-items-center justify-content-end">
+        <button class="navbar-toggler navbar-toggler align-self-center d-none d-lg-block" type="button" data-toggle="minimize">
+          <span class="icon-menu"></span>
+        </button>
+        
+        <ul class="navbar-nav navbar-nav-right ml-auto">
+          <li class="nav-item nav-profile dropdown">
+            <a class="nav-link dropdown-toggle d-flex align-items-center gap-2" href="#" data-toggle="dropdown" id="profileDropdown">
+              <div class="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center fw-bold" style="width:36px; height:36px; font-size:14px;">
+                {{ request.user.username|slice:":2"|upper|default:"MS" }}
+              </div>
+              <span class="d-none d-md-inline-block font-weight-medium text-dark ml-2">{{ request.user.username }}</span>
+            </a>
+            <div class="dropdown-menu dropdown-menu-right navbar-dropdown" aria-labelledby="profileDropdown">
+              <a class="dropdown-item text-danger" href="{% url 'logout' %}">
+                <i class="ti-power-off text-danger mr-2"></i>
+                Logout
+              </a>
+            </div>
+          </li>
+        </ul>
+      </div>
+    </nav>
+
+    <div class="container-fluid page-body-wrapper">
+      <!-- Desktop Sidebar -->
+      <nav class="sidebar sidebar-offcanvas" id="sidebar">
+        <ul class="nav">
+          <li class="nav-item">
+            <a class="nav-link" href="{% url 'index' %}">
+              <i class="ti-layout-grid2 menu-icon"></i>
+              <span class="menu-title">Dashboard</span>
+            </a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link" href="{% url 'upload_pdf' %}">
+              <i class="ti-upload menu-icon"></i>
+              <span class="menu-title">Upload PDF</span>
+            </a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link" href="{% url 'mail_content' %}">
+              <i class="ti-pencil-alt menu-icon"></i>
+              <span class="menu-title">Mail Content</span>
+            </a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link" href="{% url 'send_email' %}">
+              <i class="ti-email menu-icon"></i>
+              <span class="menu-title">Send Email</span>
+            </a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link" href="{% url 'sent_mails' %}">
+              <i class="ti-bar-chart-alt menu-icon"></i>
+              <span class="menu-title">Sent Mails Log</span>
+            </a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link" href="{% url 'secondary_admin' %}">
+              <i class="ti-shield menu-icon"></i>
+              <span class="menu-title">Admin</span>
+            </a>
+          </li>
+        </ul>
+      </nav>
+
+      <!-- Main Panel -->
+      <div class="main-panel">
+        <div class="content-wrapper">
+          <!-- Global Django Messages -->
+          {% if messages %}
+            <div class="toast-alerts-container">
+              {% for message in messages %}
+                <div class="alert-custom alert-custom-{{ message.tags|default:'info' }} alert-dismissible fade show" role="alert">
+                  <div class="d-flex align-items-center gap-2">
+                    {% if message.tags == 'error' or message.tags == 'danger' %}
+                      <span>❌</span>
+                    {% elif message.tags == 'success' %}
+                      <span>✅</span>
+                    {% elif message.tags == 'warning' %}
+                      <span>⚠️</span>
+                    {% else %}
+                      <span>ℹ️</span>
+                    {% endif %}
+                    <span>{{ message }}</span>
+                  </div>
+                  <button type="button" class="close text-dark" data-dismiss="alert" aria-label="Close" style="font-size: 1.25rem; opacity: 0.7;">
+                    <span aria-hidden="true">&times;</span>
+                  </button>
+                </div>
+              {% endfor %}
+            </div>
+          {% endif %}
+
+          {% block content %}
+          {% endblock %}
+        </div>
+      </div>
+    </div>   
+  </div>
+
+  <!-- Mobile Fixed Bottom Navigation Bar (<992px) -->
+  <nav class="mobile-bottom-nav" id="mobileBottomNav">
+    <div class="bottom-nav-item">
+      <a href="{% url 'index' %}" class="bottom-nav-link" data-path="{% url 'index' %}">
+        <i class="ti-layout-grid2"></i>
+        <span>Dashboard</span>
+      </a>
+    </div>
+    <div class="bottom-nav-item">
+      <a href="{% url 'upload_pdf' %}" class="bottom-nav-link" data-path="{% url 'upload_pdf' %}">
+        <i class="ti-upload"></i>
+        <span>PDF</span>
+      </a>
+    </div>
+    <div class="bottom-nav-item">
+      <a href="{% url 'mail_content' %}" class="bottom-nav-link" data-path="{% url 'mail_content' %}">
+        <i class="ti-pencil-alt"></i>
+        <span>Content</span>
+      </a>
+    </div>
+    <div class="bottom-nav-item">
+      <a href="{% url 'send_email' %}" class="bottom-nav-link" data-path="{% url 'send_email' %}">
+        <i class="ti-email"></i>
+        <span>Send</span>
+      </a>
+    </div>
+    <div class="bottom-nav-item">
+      <a href="{% url 'sent_mails' %}" class="bottom-nav-link" data-path="{% url 'sent_mails' %}">
+        <i class="ti-bar-chart-alt"></i>
+        <span>Logs</span>
+      </a>
+    </div>
+    <div class="bottom-nav-item">
+      <a href="{% url 'secondary_admin' %}" class="bottom-nav-link" data-path="{% url 'secondary_admin' %}">
+        <i class="ti-shield"></i>
+        <span>Admin</span>
+      </a>
+    </div>
+  </nav>
+
+  <!-- Navigation Active State Script -->
+  <script>
+    document.addEventListener("DOMContentLoaded", function() {
+      const currentUrl = window.location.pathname;
+      
+      // Highlight Desktop Sidebar
+      const sidebarLinks = document.querySelectorAll('#sidebar .nav-item a');
+      sidebarLinks.forEach(link => {
+        if (link.getAttribute('href') === currentUrl) {
+          document.querySelectorAll('#sidebar .nav-item').forEach(item => item.classList.remove('active'));
+          link.parentElement.classList.add('active');
+        }
+      });
+
+      // Highlight Mobile Bottom Navigation Bar
+      const bottomNavLinks = document.querySelectorAll('.mobile-bottom-nav .bottom-nav-link');
+      bottomNavLinks.forEach(link => {
+        if (link.getAttribute('href') === currentUrl) {
+          bottomNavLinks.forEach(l => l.classList.remove('active'));
+          link.classList.add('active');
+        }
+      });
+    });
+  </script>
+
+  <!-- Sending Mail Fullscreen Lottie Overlay -->
+  <div id="sendingOverlay" class="sending-overlay" aria-hidden="true">
+    <div class="sending-overlay-content">
+      <dotlottie-player
+        src="https://lottie.host/a193ebbe-527b-4b53-a506-59d6a51f59d8/lu8ILMoi7E.lottie"
+        background="transparent"
+        speed="1"
+        class="sending-lottie-player"
+        loop
+        autoplay>
+      </dotlottie-player>
+      <p class="sending-overlay-text">Sending email, please wait...</p>
+    </div>
+  </div>
+
+  <!-- JS Scripts -->
+  <script src="https://unpkg.com/@dotlottie/player-component@latest/dist/dotlottie-player.mjs" type="module"></script>
+  <script>
+    (function() {
+      const overlay = document.getElementById('sendingOverlay');
+      const scroller = document.querySelector('.container-scroller');
+      const mobileNav = document.getElementById('mobileBottomNav');
+
+      function showSendingOverlay() {
+        if (overlay) {
+          overlay.classList.add('active');
+          overlay.setAttribute('aria-hidden', 'false');
+        }
+        if (scroller) scroller.classList.add('dashboard-blurred');
+        if (mobileNav) mobileNav.classList.add('dashboard-blurred');
+      }
+
+      function hideSendingOverlay() {
+        if (overlay) {
+          overlay.classList.remove('active');
+          overlay.setAttribute('aria-hidden', 'true');
+        }
+        if (scroller) scroller.classList.remove('dashboard-blurred');
+        if (mobileNav) mobileNav.classList.remove('dashboard-blurred');
+      }
+
+      document.addEventListener('DOMContentLoaded', function() {
+        document.querySelectorAll('form.send-mail-form').forEach(function(form) {
+          form.addEventListener('submit', function() {
+            if (form.checkValidity()) {
+              showSendingOverlay();
+            }
+          });
+        });
+
+        document.querySelectorAll('.btn-action-resend').forEach(function(link) {
+          link.addEventListener('click', function() {
+            showSendingOverlay();
+          });
+        });
+      });
+
+      window.addEventListener('pageshow', function(event) {
+        if (event.persisted) {
+          hideSendingOverlay();
+        }
+      });
+    })();
+  </script>
+  <script src="{% static 'vendors/js/vendor.bundle.base.js' %}"></script>
+  <script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
+  <script src="{% static 'vendors/chart.js/Chart.min.js' %}"></script>
+  <script src="{% static 'vendors/datatables.net/jquery.dataTables.js' %}"></script>
+  <script src="{% static 'vendors/datatables.net-bs4/dataTables.bootstrap4.js' %}"></script>
+  <script src="{% static 'js/off-canvas.js' %}"></script>
+  <script src="{% static 'js/hoverable-collapse.js' %}"></script>
+  <script src="{% static 'js/template.js' %}"></script>
+
+</body>
+</html>
+
+
